@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据可视化展示</title>
+    <script src="https://cdn.jsdelivr.net/npm/plotly.js@2.26.0/dist/plotly.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #10b981;
+            --accent-color: #f59e0b;
+            --dark-color: #1f2937;
+            --light-bg: #f8fafc;
+            --border-radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--dark-color);
+            padding: 2rem 0;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .visualization-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+            margin: 0;
+        }
+
+        .visualization-card {
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .visualization-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--light-bg);
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .icon-3d { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .icon-wave { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .icon-map { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .icon-surface { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--dark-color);
+            margin: 0;
+        }
+
+        .card-description {
+            color: #6b7280;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 1rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        /* Modal styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1000;
+        }
+        
+        .modal-dialog {
+            position: relative;
+            max-width: 500px;
+            margin: 50px auto;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-bottom: none;
+        }
+        
+        .modal-body {
+            padding: 2rem;
+        }
+        
+        .btn-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+        
+        .btn-close:hover {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem 0;
+            }
+            
+            .visualization-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .visualization-card {
+                padding: 1.5rem;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            .modal-dialog {
+                margin: 20px;
+                max-width: calc(100% - 40px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="page-header">
+        <h1 class="page-title">数据可视化网页</h1>
+    </header>
+    
+    <!-- Visualizations Section -->
+    <main class="container">
+        <div class="visualization-grid">
+            <!-- 3D 柱形图 -->
+            <div class="visualization-card" style="animation-delay: 0.1s;">
+                <div class="card-header">
+                    <div class="card-icon icon-3d">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <h2 class="card-title">习题 1: 3D 柱形图</h2>
+                </div>
+                <p class="card-description">
+                    展示三维柱形图的可视化效果，包含4个不同高度的柱子，具有完整的坐标轴标注和标题。
+                </p>
+                <div class="chart-container">
+                    <div id="chart3d"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="regenerate3DChart()">
+                        <i class="fas fa-sync-alt"></i> 重新生成
+                    </button>
+                    <button class="btn btn-secondary" onclick="animate3DChart()">
+                        <i class="fas fa-play"></i> 动画效果
+                    </button>
+                </div>
+            </div>
+
+            <!-- 衰减正弦波动画 -->
+            <div class="visualization-card" style="animation-delay: 0.2s;">
+                <div class="card-header">
+                    <div class="card-icon icon-wave">
+                        <i class="fas fa-wave-square"></i>
+                    </div>
+                    <h2 class="card-title">习题 2: 衰减正弦波动画</h2>
+                </div>
+                <p class="card-description">
+                    展示随时间衰减的正弦波动画效果，可以看到振幅随时间逐渐减小的物理现象。
+                </p>
+                <div class="chart-container">
+                    <div id="waveChart"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="startWaveAnimation()">
+                        <i class="fas fa-play"></i> 播放动画
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetWaveAnimation()">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                </div>
+            </div>
+
+            <!-- 北京到吉隆坡航线图 -->
+            <div class="visualization-card" style="animation-delay: 0.3s;">
+                <div class="card-header">
+                    <div class="card-icon icon-map">
+                        <i class="fas fa-route"></i>
+                    </div>
+                    <h2 class="card-title">习题 3: 北京→吉隆坡航线图</h2>
+                </div>
+                <p class="card-description">
+                    展示从北京到吉隆坡的航线图，包含城市位置标注和航线轨迹的可视化。
+                </p>
+                <div class="chart-container">
+                    <div id="routeChart"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="showRouteDetails()">
+                        <i class="fas fa-info-circle"></i> 航线详情
+                    </button>
+                    <button class="btn btn-secondary" onclick="animateRoute()">
+                        <i class="fas fa-plane"></i> 飞机动画
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3D 曲面图 -->
+            <div class="visualization-card" style="animation-delay: 0.4s;">
+                <div class="card-header">
+                    <div class="card-icon icon-surface">
+                        <i class="fas fa-mountain"></i>
+                    </div>
+                    <h2 class="card-title">习题 4: 3D 曲面图</h2>
+                </div>
+                <p class="card-description">
+                    使用 Peaks 函数创建的复杂3D曲面图，展示函数值的三维分布情况。
+                </p>
+                <div class="chart-container">
+                    <div id="surfaceChart"></div>
+                </div>
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="rotateSurface()">
+                        <i class="fas fa-sync-alt"></i> 旋转视角
+                    </button>
+                    <button class="btn btn-secondary" onclick="changeColormap()">
+                        <i class="fas fa-palette"></i> 切换配色
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+
+    <script src="script.js"></script>
+</body>
+</html>
